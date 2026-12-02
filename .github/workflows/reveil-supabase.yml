@@ -1,0 +1,26 @@
+# Véritax : réveil automatique du projet Supabase
+# Contacte la base tous les 2 jours pour qu'elle ne soit pas mise en pause.
+# Si le projet est déjà en pause ou injoignable, l'exécution échoue
+# et GitHub t'envoie un email pour te prévenir.
+name: Réveil Supabase
+
+on:
+  schedule:
+    - cron: '17 7 */2 * *' # tous les 2 jours, vers 8 h (heure de Paris)
+  workflow_dispatch: {} # bouton « Run workflow » pour tester à la main
+
+jobs:
+  reveil:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Contacter la base Véritax
+        run: |
+          URL="https://zbixmkjndqqvzlnskuff.supabase.co/rest/v1/proposals?select=id&limit=1"
+          KEY="sb_publishable_AA8wRwZicMp4NBz3Cov9Aw_BypGidLk"
+          CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 -H "apikey: $KEY" "$URL")
+          echo "Réponse de Supabase : $CODE"
+          if [ "$CODE" = "000" ] || [ "$CODE" -ge 500 ]; then
+            echo "Le projet ne répond pas : il est peut-être en pause. Va le relancer sur supabase.com."
+            exit 1
+          fi
+          echo "La base est bien réveillée."
